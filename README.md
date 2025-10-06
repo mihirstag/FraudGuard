@@ -91,6 +91,15 @@ pip install -r requirements.txt
 2\. Extract and place `creditcard.csv` in the `data/` folder
 
 
+### Note on Processed Data
+
+📁 **Processed data files** (`data/processed/*.csv`, ~151 MB) are **not tracked by Git** due to file size limits.
+
+**To generate them:**   jupyter notebook notebooks/02_data_preprocessing.ipynb
+Then run all cells (Cell → Run All)
+This creates the scaled training/testing files needed for Day 3+ notebooks.
+
+
 
 \## Project Structure
 
