@@ -222,3 +222,4 @@ models/*.pkl
 # Result images (optional - you may want to commit these)
 # results/*.png
 # results/*.jpg
+*.keras
