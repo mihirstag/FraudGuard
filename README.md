@@ -30,7 +30,7 @@ Credit card fraud detection faces a critical challenge: **extreme class imbalanc
 
 ## 📁Project Structure
 
-credit-card-fraud-detection-ml-/
+credit-card-fraud-detection-ml/
 │
 ├── data/
 │ ├── raw/ # Original dataset (not in repo, 150MB)
@@ -72,8 +72,8 @@ credit-card-fraud-detection-ml-/
 ## 🚀 Quick Start
 
 ### 1. Clone the Repository
-git clone https://github.com/mihirstag/credit-card-fraud-detection-ml-.git
-cd credit-card-fraud-detection-ml-
+git clone https://github.com/mihirstag/credit-card-fraud-detection-ml.git
+cd credit-card-fraud-detection-ml
 
 ### 2. Install Dependencies
 pip install -r requirements.txt
