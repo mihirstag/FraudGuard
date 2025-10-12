@@ -28,7 +28,7 @@ Credit card fraud detection faces a critical challenge: **extreme class imbalanc
 
 ---
 
-## 📁 Project Structure
+Project Structure
 
 credit-card-fraud-detection-ml-/
 │
