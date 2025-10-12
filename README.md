@@ -30,33 +30,43 @@ Credit card fraud detection faces a critical challenge: **extreme class imbalanc
 
 ## 📁 Project Structure
 
-credit-card-fraud-detection-ml/
+credit-card-fraud-detection-ml-/
 │
 ├── data/
-│ ├── raw/ # Original dataset (not in repo)
-│ └── processed/ # Preprocessed data (not in repo)
+│ ├── raw/ # Original dataset (not in repo, 150MB)
+│ └── processed/ # Preprocessed train/val/test splits (not in repo, 151MB)
+│ ├── X_train_smote.csv
+│ ├── y_train_smote.csv
+│ ├── X_val.csv
+│ ├── y_val.csv
+│ ├── X_test.csv
+│ └── y_test.csv
 │
 ├── notebooks/
-│ ├── 01_data_exploration.ipynb # Exploratory Data Analysis
-│ ├── 02_data_preprocessing.ipynb # Data cleaning and scaling
-│ ├── 03_smote_implementation.ipynb # SMOTE with π-tuning
-│ ├── 04_model_training.ipynb # LR, RF training & validation
-│ ├── 05_neural_network_training.ipynb # Neural Network training
-│ └── 06_final_test_evaluation.ipynb # Final test set evaluation
+│ ├── 01_data_exploration.ipynb # Day 1: Exploratory Data Analysis
+│ ├── 02_data_preprocessing.ipynb # Day 2: Data cleaning and scaling
+│ ├── 03_smote_implementation.ipynb # Day 3: SMOTE with π-tuning
+│ ├── 04_model_training.ipynb # Day 4: LR, RF training & validation
+│ ├── 05_neural_network_training.ipynb # Day 5: Neural Network training
+│ └── 06_final_test_evaluation.ipynb # Day 6: Final test set evaluation ⭐
 │
-├── models/ # Trained models (not in repo)
+├── models/ # Trained models (not in repo, 50MB total)
 │ ├── logistic_regression_model.pkl
 │ ├── random_forest_model.pkl
-│ └── neural_network_model.keras
+│ ├── neural_network_model.keras
+│ └── minmax_scaler.pkl
 │
-├── results/ # Visualizations and metrics
-│ ├── model_comparison.png
-│ ├── test_roc_curves_all_models.png
-│ ├── test_pr_curves_all_models.png
-│ └── test_confusion_matrices_all_models.png
+├── results/ # Visualizations and performance metrics
+│ ├── model_comparison.png # Day 4: 3-model comparison
+│ ├── test_roc_curves_all_models.png # Day 6: ROC curves
+│ ├── test_pr_curves_all_models.png # Day 6: Precision-Recall curves
+│ ├── test_confusion_matrices_all_models.png # Day 6: Confusion matrices
+│ ├── validation_vs_test_comparison.csv # Day 6: Generalization analysis
+│ └── final_model_recommendation.csv # Day 6: Production model selection
 │
-├── README.md # This file
-└── requirements.txt # Python dependencies
+├── README.md # Project documentation (this file)
+├── requirements.txt # Python dependencies
+
 ---
 
 ## 🚀 Quick Start
