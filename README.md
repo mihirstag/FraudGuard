@@ -29,7 +29,7 @@ Credit card fraud detection faces a critical challenge: **extreme class imbalanc
 ---
 
 ## 📁Project Structure
-
+```
 credit-card-fraud-detection-ml/
 │
 ├── data/
@@ -66,7 +66,7 @@ credit-card-fraud-detection-ml/
 │
 ├── README.md # Project documentation (this file)
 ├── requirements.txt # Python dependencies
-
+```
 ---
 
 ## 🚀 Quick Start
