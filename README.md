@@ -384,6 +384,11 @@ This project is for educational purposes. Dataset is provided by Kaggle under CC
 - GitHub: [@mihirstag](https://github.com/mihirstag)
 - Email: mihir.stag@gmail.com
 - SRN: PES1UG23CS361
+  
+**M Revanth Reddy**
+- GitHub: [@mrevanthreddy2005-sys](https://github.com/mrevanthreddy2005-sys)
+- Email: m.revanth2005@gmail.com
+- SRN: PES1UG23CS344
 
 ---
 
