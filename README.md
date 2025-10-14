@@ -63,9 +63,6 @@ credit-card-fraud-detection-ml/
 │ ├── test_confusion_matrices_all_models.png # Day 6: Confusion matrices
 │ ├── validation_vs_test_comparison.csv # Day 6: Generalization analysis
 │ └── final_model_recommendation.csv # Day 6: Production model selection
-│
-├── README.md # Project documentation (this file)
-├── requirements.txt # Python dependencies
 ```
 ---
 
