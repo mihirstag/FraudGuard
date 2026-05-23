@@ -1,4 +1,4 @@
-# 💳 Credit Card Fraud Detection - Machine Learning Project
+# 💳 FraudGuard -- ML Credit Card Fraud Detection
 
 A comprehensive machine learning solution for detecting fraudulent credit card transactions using advanced techniques to handle extreme class imbalance.
 
