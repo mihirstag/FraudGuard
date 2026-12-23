@@ -1,408 +1,162 @@
-# 💳 FraudGuard -- ML Credit Card Fraud Detection
+# FraudGuard: ML Credit Card Fraud Detection
 
-A comprehensive machine learning solution for detecting fraudulent credit card transactions using advanced techniques to handle extreme class imbalance.
+Detects fraudulent credit card transactions in a dataset where only 0.17% of transactions are fraud. The final model averages Extra Trees and XGBoost, and an alert threshold is chosen by cost instead of the default 0.5.
 
-## 📊 Project Overview
+## Results at a glance
 
-This project implements and evaluates multiple machine learning models to detect credit card fraud in a highly imbalanced dataset (0.17% fraud rate). The solution achieves **85.47% AUPRC** on the test set using Random Forest, demonstrating production-ready performance.
+| | Result |
+|---|---|
+| Final model | Extra Trees + XGBoost blend |
+| Cross-validation AUPRC (5 folds) | **0.854** |
+| Test AUPRC | **0.846** (95% interval 0.767 to 0.917) |
+| AUPRC when trained on earlier data and tested on later data | **0.798** |
+| Frauds caught at the chosen threshold (0.13) | **67 of 79** |
+| False alarms at that threshold | **21** of 45,865 legitimate transactions |
+| Estimated cost compared with no model | About 67% lower* |
 
-### Key Highlights
+*Assumes each alert costs 5 to review and each missed fraud costs its full amount. The review cost is an assumption, not data.
 
-- ✅ **Dataset:** 284,807 credit card transactions
-- ✅ **Models Evaluated:** Logistic Regression, Random Forest, Neural Network
-- ✅ **Best Model:** Random Forest (AUPRC: 0.8547)
-- ✅ **Fraud Detection Rate:** 82.93% (68 out of 82 frauds caught)
-- ✅ **False Alarm Rate:** 0.0169% (only 8 false alarms)
-- ✅ **Production Ready:** Yes
+## The problem
 
----
+A model that marks every transaction as legitimate is 99.83% accurate and catches no fraud. This project therefore uses **AUPRC** (area under the precision-recall curve) as its main metric, and asks:
 
-## 🎯 Problem Statement
+1. Does SMOTE actually help, or is it only the usual choice?
+2. Which model is best when there are very few frauds to learn from?
+3. When should an alert be raised?
+4. Would the model still work on later transactions?
 
-Credit card fraud detection faces a critical challenge: **extreme class imbalance** (only 0.17% of transactions are fraudulent). Standard accuracy metrics are misleading in such scenarios. This project addresses:
+## What changed from the first version
 
-1. **Class Imbalance:** How to train models when fraud cases are extremely rare?
-2. **Metric Selection:** Which evaluation metric best reflects real-world performance?
-3. **Generalization:** How to ensure models perform well on unseen data?
-4. **Business Impact:** Minimizing false alarms while maximizing fraud detection
+The first version reported a test AUPRC of 0.8547. An audit found that 1,905 of its test transactions also appeared in training. Without them, the same model scored 0.8415.
 
----
+| Before | Now |
+|---|---|
+| Repeated rows kept | 9,144 repeated rows removed before splitting |
+| Scaled, then split | Split, then scaled using training data only |
+| Raw `Time` | Hour of day |
+| No "no SMOTE" comparison | SMOTE compared with no SMOTE by cross-validation |
+| Final model picked using test scores | Final model picked by cross-validation |
+| Default threshold of 0.5 | Threshold chosen by cost on validation data |
 
-## 📁Project Structure
+## Method
+
+### 1. Data preparation
+- 284,807 transactions, 275,663 after removing repeated rows (473 frauds)
+- Stratified split: 183,775 training, 45,944 validation and 45,944 test transactions
+- `Hour` and `Amount` scaled with statistics from the training set only
+
+### 2. SMOTE
+Cross-validated AUPRC for Random Forest:
+
+| Fraud share after SMOTE | AUPRC |
+|---|---|
+| None | 0.830 |
+| 1% | 0.843 |
+| **5% (used)** | **0.843** |
+| 10% | 0.840 |
+| 20% | 0.842 |
+| 30% | 0.836 |
+| 40% | 0.835 |
+| 50% | 0.830 |
+
+SMOTE gave a small gain of about 0.012, which is less than the normal variation between folds. It did not meaningfully help Logistic Regression.
+
+### 3. Model selection
+5-fold cross-validation on the training set, with SMOTE applied inside each fold:
+
+| Model | Mean AUPRC | Gain over Random Forest |
+|---|---|---|
+| **Extra Trees + XGBoost** | **0.854** | **+0.011** |
+| Random Forest + XGBoost | 0.850 | +0.007 |
+| XGBoost | 0.849 | +0.006 |
+| Extra Trees | 0.849 | +0.006 |
+| Random Forest | 0.843 | - |
+
+A neural network (128-64-32, 30% dropout, early stopping) was compared on the validation set and scored below the blend (0.812 against 0.847).
+
+## Test set results
+
+At the default threshold of 0.5:
+
+| Model | AUPRC | AUROC | Precision | Recall | F1 | False alarms |
+|---|---|---|---|---|---|---|
+| **Extra Trees + XGBoost** | **0.846** | 0.983 | 0.910 | 0.772 | 0.836 | 6 |
+| Random Forest | 0.837 | 0.976 | 0.889 | 0.810 | 0.848 | 8 |
+| Neural Network | 0.810 | 0.975 | 0.750 | 0.835 | 0.790 | 22 |
+| Logistic Regression | 0.734 | 0.985 | 0.667 | 0.861 | 0.751 | 34 |
+
+At the cost-based threshold of 0.13, the blend has a recall of 0.848 and a precision of 0.761.
+
+![Precision-recall curves](results/test_pr_curves_all_models.png)
+
+![Confusion matrices](results/test_confusion_matrices_all_models.png)
+
+![ROC curves](results/test_roc_curves_all_models.png)
+
+All four models have an AUROC above 0.97, but their AUPRC scores differ clearly. This is why AUROC alone is not enough for data this imbalanced.
+
+## Limitations
+
+- The test set has only 79 frauds, so small differences between models could be chance.
+- Many of the test transactions were also used to test the first version, so this is not a completely fresh test set.
+- The data covers two days, so it can't show how fraud changes over months.
+- `V1` to `V28` are anonymised, so decisions can't be explained in business terms.
+- This is a study project, not a production system.
+
+## Project structure
+
 ```
-credit-card-fraud-detection-ml/
-│
-├── data/
-│ ├── raw/ # Original dataset (not in repo, 150MB)
-│ └── processed/ # Preprocessed train/val/test splits (not in repo, 151MB)
-│ ├── X_train_smote.csv
-│ ├── y_train_smote.csv
-│ ├── X_val.csv
-│ ├── y_val.csv
-│ ├── X_test.csv
-│ └── y_test.csv
-│
+FraudGuard/
+├── data/                                  # Not in the repo: add creditcard.csv here
+│   └── processed/                         # Created by notebooks 02 and 03
+├── models/                                # Created by notebooks 04 and 05
 ├── notebooks/
-│ ├── 01_data_exploration.ipynb # Day 1: Exploratory Data Analysis
-│ ├── 02_data_preprocessing.ipynb # Day 2: Data cleaning and scaling
-│ ├── 03_smote_implementation.ipynb # Day 3: SMOTE with π-tuning
-│ ├── 04_model_training.ipynb # Day 4: LR, RF training & validation
-│ ├── 05_neural_network_training.ipynb # Day 5: Neural Network training
-│ └── 06_final_test_evaluation.ipynb # Day 6: Final test set evaluation ⭐
-│
-├── models/ # Trained models (not in repo, 50MB total)
-│ ├── logistic_regression_model.pkl
-│ ├── random_forest_model.pkl
-│ ├── neural_network_model.keras
-│ └── minmax_scaler.pkl
-│
-├── results/ # Visualizations and performance metrics
-│ ├── model_comparison.png # Day 4: 3-model comparison
-│ ├── test_roc_curves_all_models.png # Day 6: ROC curves
-│ ├── test_pr_curves_all_models.png # Day 6: Precision-Recall curves
-│ ├── test_confusion_matrices_all_models.png # Day 6: Confusion matrices
-│ ├── validation_vs_test_comparison.csv # Day 6: Generalization analysis
-│ └── final_model_recommendation.csv # Day 6: Production model selection
+│   ├── 01_data_exploration.ipynb          # Imbalance, repeated rows, fraud by hour
+│   ├── 02_data_preprocessing.ipynb        # Cleaning, splitting, scaling
+│   ├── 03_smote_implementation.ipynb      # SMOTE compared with no SMOTE
+│   ├── 04_model_training.ipynb            # Single models, blends, model selection
+│   ├── 05_neural_network_training.ipynb   # Neural network and 4-model comparison
+│   └── 06_final_test_evaluation.ipynb     # Test results, threshold, live demo
+├── results/                               # Charts and result tables
+└── requirements.txt
 ```
----
 
-## 🚀 Quick Start
+## How to run
 
-### 1. Clone the Repository
-git clone https://github.com/mihirstag/credit-card-fraud-detection-ml.git
-cd credit-card-fraud-detection-ml
+The pinned package versions were used with Python 3.9.
 
-### 2. Install Dependencies
+```bash
+git clone https://github.com/mihirstag/FraudGuard.git
+cd FraudGuard
 pip install -r requirements.txt
+```
 
-### 3. Download Dataset
+1. Download `creditcard.csv` from [Kaggle](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud) and put it in the `data/` folder.
+2. Run the notebooks in order, from 01 to 06. Each one uses files created by the earlier ones.
 
-Download the dataset from [Kaggle Credit Card Fraud Detection](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud) and place `creditcard.csv` in the `data/raw/` directory.
+Notebook 03 is the slowest, at about 35 minutes on 2 CPU cores. Small differences in scores are normal between package versions, especially for the neural network.
 
-### 4. Run Notebooks
+To try the live demo, open Step 12 in notebook 06, change `kind` and `position`, and run the cell again.
 
-Execute notebooks sequentially:
-- Start with `01_data_exploration.ipynb`
-- Follow through Days 2-6 in order
+## Next steps
 
----
+- Add customer history, such as usual spending, recent payments and new merchants
+- Train on several months of data with a rolling window
+- Replace the assumed review cost with a real one
 
-## 🔬 Methodology
+## Tools
 
-### Day 1: Data Exploration
+Python, pandas, NumPy, scikit-learn, imbalanced-learn, XGBoost, TensorFlow/Keras, Matplotlib, Seaborn, Jupyter
 
-- Analyzed 284,807 transactions (492 fraudulent)
-- Identified extreme class imbalance (0.17% fraud rate)
-- Examined feature distributions and correlations
-- Confirmed no missing values
+## Authors
 
-### Day 2: Data Preprocessing
+- **Mihir Singh**: [@mihirstag](https://github.com/mihirstag), mihir.stag@gmail.com, PES1UG23CS361
+- **M Revanth Reddy**: [@mrevanthreddy2005-sys](https://github.com/mrevanthreddy2005-sys), m.revanth2005@gmail.com, PES1UG23CS344
 
-- Applied **StandardScaler** for feature normalization
-- Implemented **stratified 3-way split:**
-  - Training: 66.7% (189,871 samples)
-  - Validation: 16.7% (47,468 samples)
-  - Test: 16.7% (47,468 samples)
-- Preserved class distribution across all splits
+## Data and references
 
-### Day 3: SMOTE Implementation
+The dataset is the [Credit Card Fraud Detection dataset](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud) from Kaggle, covering European cardholders in September 2013. See the Kaggle page for its licence.
 
-- Applied **SMOTE (Synthetic Minority Over-sampling Technique)**
-- **π-tuning:** Tested multiple fraud ratios (π = 1%, 5%, 10%, 15%, 20%, 50%)
-- **Optimal choice:** π = 10% (validation AUPRC: 0.8674)
-- Generated 20,732 synthetic fraud samples
-- Final training set: 210,603 samples
-
-**Key Insight:** π = 10% outperformed 50-50 balance, proving that moderate oversampling works better than full balance for this dataset.
-
-### Day 4: Model Training (Traditional ML)
-
-Trained and validated three models:
-
-1. **Logistic Regression**
-   - Baseline model
-   - Validation AUPRC: 0.8045
-
-2. **Random Forest**
-   - Ensemble method (100 trees)
-   - Validation AUPRC: 0.8674 ⭐
-
-3. **Neural Network** (from Day 5)
-   - Deep learning approach
-   - Validation AUPRC: 0.8088
-
-### Day 5: Neural Network Training
-
-- Architecture: 3 hidden layers (128-64-32 neurons)
-- Activation: ReLU (hidden), Sigmoid (output)
-- Optimization: Adam optimizer
-- Regularization: Dropout (0.3) + L2 regularization
-- Training: 50 epochs with early stopping
-
-### Day 6: Final Test Evaluation
-
-**CRITICAL:** Test set used for the FIRST TIME
-
-- Evaluated all 3 models on pristine test data
-- Compared validation vs. test performance
-- Selected production model based on test AUPRC
-- Generated comprehensive visualizations
-
----
-
-## 📈 Results
-
-### Test Set Performance (All Models)
-
-| Model | AUPRC | AUROC | Precision | Recall | F1-Score |
-|-------|-------|-------|-----------|--------|----------|
-| **Random Forest** | **0.8547** ⭐ | 0.9632 | 0.8947 | 0.8293 | 0.8608 |
-| Logistic Regression | 0.7193 | 0.9635 | 0.3318 | 0.8659 | 0.4797 |
-| Neural Network | 0.7032 | 0.9682 | 0.3462 | 0.8780 | 0.4966 |
-
-### Random Forest - Detailed Metrics
-
-**Test Set Performance:**
-- **AUPRC:** 0.8547 (Primary Metric)
-- **AUROC:** 0.9632
-- **Accuracy:** 99.95%
-- **Precision:** 89.47%
-- **Recall:** 82.93%
-- **F1-Score:** 0.8608
-
-**Business Metrics:**
-- Frauds Detected: **68 out of 82** (82.93%)
-- Frauds Missed: 14 (17.07%)
-- False Alarms: **Only 8** (0.0169% of legitimate transactions)
-- Total Correct: 47,446 out of 47,468 (99.95%)
-
-**Confusion Matrix:**
-             Predicted
-             Legit  Fraud
-Actual Legit 47378  8
-Fraud        14     68
-
-### Why Random Forest Won
-
-✅ Highest test AUPRC (0.8547)  
-✅ Best precision-recall balance  
-✅ Excellent generalization (val-test diff: -1.46%)  
-✅ Minimal false alarms (8 vs. 143 for LR)  
-✅ High fraud detection rate (82.93%)  
-✅ Robust to class imbalance  
-✅ Feature importance for interpretability  
-
----
-
-## 📊 Visualizations
-
-### ROC Curves (All Models)
-
-![ROC Curves](results/test_roc_curves_all_models.png)
-
-All models achieve AUROC > 0.96, demonstrating excellent discrimination ability.
-
-### Precision-Recall Curves (PRIMARY METRIC)
-
-![PR Curves](results/test_pr_curves_all_models.png)
-
-Random Forest maintains high precision across all recall levels, crucial for minimizing false alarms.
-
-### Confusion Matrices
-
-![Confusion Matrices](results/test_confusion_matrices_all_models.png)
-
-Random Forest achieves the best balance: catching most frauds with minimal false alarms.
-
----
-
-## 🎓 Key Insights
-
-### 1. AUPRC > AUROC for Imbalanced Data
-
-AUROC can be misleading when classes are highly imbalanced. AUPRC (Area Under Precision-Recall Curve) better reflects performance on the minority class.
-
-**Example:** 
-- All models have AUROC > 0.96 (looks great!)
-- But LR has low precision (33%), causing many false alarms
-- AUPRC reveals Random Forest is truly superior (0.8547 vs. 0.7193)
-
-### 2. SMOTE π = 10% > π = 50%
-
-Contrary to intuition, fully balancing classes (π = 50%) resulted in worse performance than moderate oversampling (π = 10%).
-
-**Validation AUPRC:**
-- π = 10%: **0.8674** ⭐
-- π = 50%: 0.7420
-
-**Reason:** Extreme oversampling creates too many synthetic samples, leading to overfitting.
-
-### 3. Proper 3-Way Split Prevents Overfitting
-
-Using separate validation and test sets ensured unbiased evaluation:
-
-**Validation vs. Test Performance:**
-- Random Forest: 0.8674 → 0.8547 (-1.46%) ✅ Excellent generalization
-- Logistic Regression: 0.8045 → 0.7193 (-10.59%) ⚠️ Slight overfitting
-
-### 4. Business-Driven Metric Selection
-
-**False Alarm Cost:**
-- 8 false alarms (RF) vs. 143 (LR) = **94% reduction**
-- Better customer experience (fewer blocked cards)
-- Lower operational costs
-
-**Fraud Detection:**
-- 68 frauds caught (82.93% detection rate)
-- 14 missed frauds (acceptable trade-off)
-
----
-
-## 🏆 Production Deployment
-
-### Recommended Model: Random Forest
-
-**Deployment Strategy:**
-
-1. **Model Serving:** Deploy Random Forest as REST API
-2. **Threshold Tuning:** Adjust decision threshold based on business cost analysis
-3. **Monitoring:** Track AUPRC, precision, recall weekly
-4. **Retraining:** Retrain model quarterly with new data
-5. **Drift Detection:** Monitor for concept drift in fraud patterns
-6. **A/B Testing:** Gradually roll out updates using A/B framework
-
-### Model Files
-
-Trained models saved in `models/` directory:
-- `random_forest_model.pkl` (Production)
-- `logistic_regression_model.pkl` (Baseline)
-- `neural_network_model.keras` (Alternative)
-
----
-
-## 🛠️ Technologies Used
-
-**Languages & Libraries:**
-- Python 3.8+
-- NumPy, Pandas (Data manipulation)
-- Scikit-learn (ML models, preprocessing)
-- Imbalanced-learn (SMOTE)
-- TensorFlow/Keras (Neural Networks)
-- Matplotlib, Seaborn (Visualization)
-
-**Tools:**
-- Jupyter Notebook (Development)
-- Git/GitHub (Version control)
-- Google Colab (Cloud computing - optional)
-
----
-
-## 📊 Dataset
-
-**Source:** [Kaggle - Credit Card Fraud Detection](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud)
-
-**Description:**
-- 284,807 credit card transactions (September 2013, European cardholders)
-- 492 frauds (0.17% of all transactions)
-- 30 features (28 PCA-transformed + Time + Amount)
-- No missing values
-- Features V1-V28: PCA components (confidential)
-- Time: Seconds elapsed between transactions
-- Amount: Transaction amount
-- Class: 0 (legitimate), 1 (fraud)
-
-**Note:** Dataset is not included in this repository due to size constraints. Download from Kaggle.
-
----
-
-## 📖 Notebooks Explanation
-
-### 01_data_exploration.ipynb
-- Load and inspect dataset
-- Analyze class distribution
-- Visualize feature distributions
-- Check for missing values and outliers
-- Correlation analysis
-
-### 02_data_preprocessing.ipynb
-- Apply StandardScaler for normalization
-- Create stratified 3-way split (66.7-16.7-16.7)
-- Save processed datasets
-
-### 03_smote_implementation.ipynb
-- Implement SMOTE for training set
-- Test multiple π values (1%, 5%, 10%, 15%, 20%, 50%)
-- Select optimal π based on validation AUPRC
-- Generate synthetic minority samples
-
-### 04_model_training.ipynb
-- Train Logistic Regression and Random Forest
-- Hyperparameter tuning
-- Validation set evaluation
-- Model comparison
-
-### 05_neural_network_training.ipynb
-- Build and train deep neural network
-- Architecture: 128-64-32 neurons
-- Apply dropout and L2 regularization
-- Early stopping to prevent overfitting
-
-### 06_final_test_evaluation.ipynb
-- **First-time test set usage** (pristine evaluation)
-- Evaluate all models on test data
-- Generate ROC and PR curves
-- Create confusion matrices
-- Validation vs. test comparison
-- Final model selection
-
----
-
-## 🔮 Future Improvements
-
-1. **Ensemble Methods:** Combine multiple models (stacking, voting)
-2. **Feature Engineering:** Create domain-specific features
-3. **Real-time Detection:** Implement online learning
-4. **Explainability:** Add SHAP values for model interpretation
-5. **Cost-Sensitive Learning:** Incorporate business costs into training
-6. **Anomaly Detection:** Explore isolation forests, autoencoders
-7. **Temporal Features:** Utilize Time variable more effectively
-
----
-
-## 📝 License
-
-This project is for educational purposes. Dataset is provided by Kaggle under CC BY-NC-SA 4.0 license.
-
----
-
-## 👤 Authors
-
-**Mihir Singh**
-- GitHub: [@mihirstag](https://github.com/mihirstag)
-- Email: mihir.stag@gmail.com
-- SRN: PES1UG23CS361
-  
-**M Revanth Reddy**
-- GitHub: [@mrevanthreddy2005-sys](https://github.com/mrevanthreddy2005-sys)
-- Email: m.revanth2005@gmail.com
-- SRN: PES1UG23CS344
-
----
-
-## 🙏 Acknowledgments
-
-- Dataset: [Kaggle Credit Card Fraud Detection](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud)
-- SMOTE: Chawla et al. (2002)
-- Inspiration: Real-world credit card fraud detection systems
-
----
-
-## 📚 References
-
-1. Chawla, N. V., Bowyer, K. W., Hall, L. O., & Kegelmeyer, W. P. (2002). SMOTE: Synthetic Minority Over-sampling Technique. *Journal of Artificial Intelligence Research*, 16, 321-357.
-2. Dal Pozzolo, A., Caelen, O., Johnson, R. A., & Bontempi, G. (2015). Calibrating Probability with Undersampling for Unbalanced Classification. *2015 IEEE Symposium Series on Computational Intelligence*.
+1. Chawla, N. V., et al. (2002). SMOTE: Synthetic Minority Over-sampling Technique. *Journal of Artificial Intelligence Research*, 16, 321-357.
+2. Dal Pozzolo, A., et al. (2015). Calibrating Probability with Undersampling for Unbalanced Classification. *IEEE Symposium Series on Computational Intelligence*.
 3. Breiman, L. (2001). Random Forests. *Machine Learning*, 45(1), 5-32.
-
----
-
-**⭐ If you found this project helpful, please consider giving it a star!**
